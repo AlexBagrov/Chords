@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { lookupChordDiagram } from '../lib/chordDiagramLookup'
+import { resolveChordPanelLayout } from '../lib/chordPanelLayout'
 import { formatChord, type Chord } from '../lib/chords'
 import { collectUniqueChords } from '../lib/songChords'
 import type { SongAst } from '../lib/chordproParse'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import ChordDiagram from './ChordDiagram'
 
 type ChordDiagramPanelProps = {
@@ -12,13 +14,59 @@ type ChordDiagramPanelProps = {
 
 export default function ChordDiagramPanel({ song }: ChordDiagramPanelProps) {
   const chords = collectUniqueChords(song, { diagramsOnly: true })
+  const isDesktop = useMediaQuery('(min-width: 1100px)')
+  const panelRef = useRef<HTMLElement>(null)
+  const [layout, setLayout] = useState({ columns: 2, compact: false, widthPx: 274 })
+
+  useLayoutEffect(() => {
+    if (!isDesktop || chords.length === 0) {
+      setLayout({ columns: 2, compact: false, widthPx: 274 })
+      return
+    }
+
+    const update = () => {
+      const panel = panelRef.current
+      const top = panel?.getBoundingClientRect().top ?? 80
+      const availableHeightPx = Math.max(200, window.innerHeight - top - 12)
+      const next = resolveChordPanelLayout(chords.length, availableHeightPx)
+      setLayout(next)
+
+      if (panel) {
+        panel.style.setProperty('--chord-panel-cols', String(next.columns))
+        panel.style.width = `${next.widthPx}px`
+        panel.style.maxWidth = `${next.widthPx}px`
+        panel.classList.toggle('chord-diagram-panel--compact', next.compact)
+      }
+    }
+
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [isDesktop, chords.length, song])
 
   if (chords.length === 0) {
     return null
   }
 
   return (
-    <aside className="chord-diagram-panel" aria-label="Схемы аккордов">
+    <aside
+      ref={panelRef}
+      className={
+        layout.compact
+          ? 'chord-diagram-panel chord-diagram-panel--compact'
+          : 'chord-diagram-panel'
+      }
+      aria-label="Схемы аккордов"
+      style={
+        isDesktop
+          ? ({
+              ['--chord-panel-cols' as string]: String(layout.columns),
+              width: layout.widthPx,
+              maxWidth: layout.widthPx,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <h2 className="chord-diagram-panel-title">Аккорды</h2>
       <div className="chord-diagram-grid">
         {chords.map((chord) => (

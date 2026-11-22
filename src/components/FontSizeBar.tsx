@@ -13,8 +13,8 @@ export default function FontSizeBar({ size, onSizeChange }: FontSizeBarProps) {
   return (
     <div className="font-size-bar" role="toolbar" aria-label="Размер шрифта">
       <div className="font-size-controls">
-        <span className="font-size-label" aria-hidden="true">
-          A
+        <span className="chrome-inline-label">
+          Шрифт
         </span>
         <button
           type="button"
@@ -46,7 +46,6 @@ export default function FontSizeBar({ size, onSizeChange }: FontSizeBarProps) {
           Сброс
         </button>
       </div>
-      <p className="font-size-key">Размер шрифта</p>
     </div>
   )
 }

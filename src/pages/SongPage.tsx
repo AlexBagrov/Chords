@@ -63,22 +63,25 @@ export default function SongPage() {
       className="song-page"
       style={{ '--song-font-size': `${fontSize}px` } as CSSProperties}
     >
-      <h1>{baseAst.meta.title}</h1>
-      <p className="song-meta">{baseAst.meta.artist}</p>
-
       <div className="song-sticky-chrome">
-        <p className="song-back">
-          <Link to="/">← К списку</Link>
-        </p>
-        <div className="song-chrome-controls">
-          <TransposeBar
-            steps={steps}
-            originalKey={originalKey}
-            currentKey={currentKey}
-            capo={baseAst.meta.capo}
-            onStepsChange={setSteps}
-          />
-          <FontSizeBar size={fontSize} onSizeChange={handleFontSizeChange} />
+        <div className="song-chrome-row">
+          <Link to="/" className="song-back">
+            ← К списку
+          </Link>
+          <div className="song-title-block">
+            <h1>{baseAst.meta.title}</h1>
+            <p className="song-meta">{baseAst.meta.artist}</p>
+          </div>
+          <div className="song-chrome-controls">
+            <TransposeBar
+              steps={steps}
+              originalKey={originalKey}
+              currentKey={currentKey}
+              capo={baseAst.meta.capo}
+              onStepsChange={setSteps}
+            />
+            <FontSizeBar size={fontSize} onSizeChange={handleFontSizeChange} />
+          </div>
         </div>
         {versionGroup && songId ? (
           <VersionBar group={versionGroup} currentId={songId} />

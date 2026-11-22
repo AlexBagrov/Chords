@@ -34,7 +34,7 @@ a {
 }
 
 .app-header {
-  padding: 0.75rem 1rem;
+  padding: 0.45rem 1rem;
   background: var(--header-bg);
   border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
 }
@@ -63,6 +63,8 @@ a {
 /* ПК / широкий экран (ориентир 19:10): песня на почти всю ширину */
 .app-main:has(.song-page) {
   max-width: min(100%, 120rem);
+  padding-top: 0.65rem;
+  padding-bottom: 1.25rem;
   padding-left: clamp(1rem, 2vw, 1.75rem);
   padding-right: clamp(1rem, 2vw, 1.75rem);
 }
@@ -71,16 +73,12 @@ a {
   .app-main:has(.song-page) {
     max-width: min(100%, 100vw - 1.5rem);
   }
-
-  .song-chrome-controls {
-    width: 100%;
-  }
 }
 
 .song-page h1 {
-  margin-bottom: 0.25rem;
-  font-size: clamp(1.35rem, 4vw, 1.75rem);
-  line-height: 1.2;
+  margin: 0;
+  font-size: clamp(1.15rem, 2.8vw, 1.45rem);
+  line-height: 1.15;
 }
 
 .muted {
@@ -259,7 +257,7 @@ code {
 
 .song-meta {
   color: var(--muted);
-  margin-top: -0.35rem;
+  margin: 0;
 }
 
 .capo-badge {
@@ -299,21 +297,43 @@ code {
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: 0.75rem 0 0.25rem;
-  padding: 0.55rem 0 0.35rem;
-  background: color-mix(in srgb, var(--bg) 92%, var(--header-bg));
+  margin: 0 0 0.35rem;
+  padding: 0.3rem 0;
+  background: color-mix(in srgb, var(--bg) 94%, var(--header-bg));
   backdrop-filter: blur(6px);
 }
 
+.song-chrome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+}
+
 .song-back {
-  margin: 0 0 0.45rem;
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.song-title-block {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.song-title-block .song-meta {
+  margin: 0.05rem 0 0;
+  font-size: 0.85rem;
 }
 
 .song-chrome-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
-  align-items: stretch;
+  gap: 0.35rem;
+  align-items: center;
+  margin-left: auto;
 }
 
 .transpose-bar,
@@ -321,26 +341,27 @@ code {
 .version-bar {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  flex: 1 1 16rem;
+  justify-content: center;
+  flex: 0 1 auto;
   margin: 0;
-  padding: 0.75rem 0.85rem;
+  padding: 0.2rem 0.45rem;
   background: color-mix(in srgb, var(--bg) 92%, var(--header-bg));
   border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
-  border-radius: 8px;
+  border-radius: 6px;
   backdrop-filter: blur(6px);
 }
 
 .version-bar {
   flex: 1 1 100%;
+  margin-top: 0.25rem;
 }
 
 .version-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
+  gap: 0.3rem;
+  min-height: 0;
 }
 
 .version-btn {
@@ -348,15 +369,15 @@ code {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 2.75rem;
+  height: 1.9rem;
   margin: 0;
-  padding: 0 0.95rem;
+  padding: 0 0.65rem;
   border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--header-bg);
   color: var(--fg);
   font: inherit;
-  font-size: 1rem;
+  font-size: 0.88rem;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
@@ -375,8 +396,24 @@ code {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
+  gap: 0.3rem;
+  min-height: 0;
+}
+
+.chrome-inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-right: 0.15rem;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.chrome-inline-label strong {
+  color: var(--fg);
+  font-weight: 700;
 }
 
 .font-size-label,
@@ -385,21 +422,22 @@ code {
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 2.75rem;
+  height: 1.9rem;
   margin: 0;
   line-height: 1;
   font-weight: 700;
 }
 
 .font-size-label {
-  min-width: 1.25rem;
-  font-size: 1.05rem;
+  min-width: 1rem;
+  font-size: 0.95rem;
 }
 
 .transpose-steps {
-  min-width: 2.5rem;
+  min-width: 1.75rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
 }
 
 .transpose-btn,
@@ -409,16 +447,16 @@ code {
   justify-content: center;
   box-sizing: border-box;
   width: auto;
-  height: 2.75rem;
-  min-width: 2.75rem;
+  height: 1.9rem;
+  min-width: 1.9rem;
   margin: 0;
-  padding: 0 0.85rem;
+  padding: 0 0.55rem;
   border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--header-bg);
   color: var(--fg);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 700;
   line-height: 1;
   vertical-align: middle;
@@ -427,8 +465,9 @@ code {
 }
 
 .transpose-reset {
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  padding: 0 0.55rem;
 }
 
 .transpose-btn:active,
@@ -440,14 +479,6 @@ code {
 .transpose-reset:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.transpose-key,
-.font-size-key {
-  margin: 0.55rem 0 0;
-  font-size: 0.95rem;
-  line-height: 1.35;
-  min-height: 1.35em;
 }
 
 
@@ -535,8 +566,8 @@ code {
 @media (min-width: 1100px) {
   .song-layout--desktop {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
-    gap: 1.75rem 2rem;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 1.75rem 1.5rem;
     align-items: start;
   }
 
@@ -552,7 +583,7 @@ code {
 
   .song-lyrics-board {
     width: 100%;
-    max-height: calc(100dvh - 13.5rem);
+    max-height: calc(100dvh - 9.5rem);
     overflow: auto;
   }
 
@@ -592,10 +623,34 @@ code {
     top: 0.5rem;
     max-height: calc(100dvh - 8rem);
     overflow: auto;
+    box-sizing: border-box;
+    justify-self: end;
   }
 
   .song-layout--desktop .chord-diagram-grid {
-    grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+    grid-template-columns: repeat(var(--chord-panel-cols, 2), minmax(0, 1fr));
+    gap: 0.55rem 0.5rem;
+  }
+
+  /* Нормальный размер по умолчанию; уменьшаем только в --compact */
+  .song-layout--desktop .chord-diagram {
+    max-width: 8.5rem;
+  }
+
+  .song-layout--desktop .chord-diagram-panel--compact .chord-diagram-grid {
+    gap: 0.35rem 0.4rem;
+  }
+
+  .song-layout--desktop .chord-diagram-panel--compact .chord-diagram-card-label {
+    font-size: 0.8rem;
+  }
+
+  .song-layout--desktop .chord-diagram-panel--compact .chord-diagram {
+    max-width: 5.5rem;
+  }
+
+  .song-layout--desktop .chord-diagram-panel--compact .chord-variation-controls {
+    margin-top: 0;
   }
 }
 

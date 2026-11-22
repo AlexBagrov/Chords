@@ -19,6 +19,24 @@ export default function TransposeBar({
   return (
     <div className="transpose-bar" role="toolbar" aria-label="Транспонирование">
       <div className="transpose-controls">
+        <span className="chrome-inline-label">
+          {currentKey ? (
+            <>
+              Тональность: <strong>{currentKey}</strong>
+              {steps !== 0 && originalKey ? (
+                <span className="muted"> ({originalKey})</span>
+              ) : null}
+            </>
+          ) : (
+            <span className="muted">Тональность</span>
+          )}
+          {capo ? (
+            <>
+              {' '}
+              <CapoBadge fret={capo} />
+            </>
+          ) : null}
+        </span>
         <button
           type="button"
           className="transpose-btn"
@@ -47,30 +65,6 @@ export default function TransposeBar({
           Сброс
         </button>
       </div>
-      {currentKey ? (
-        <p className="transpose-key">
-          Тональность: <strong>{currentKey}</strong>
-          {steps !== 0 && originalKey ? (
-            <span className="muted"> (было {originalKey})</span>
-          ) : null}
-          {capo ? (
-            <>
-              {' '}
-              <CapoBadge fret={capo} />
-            </>
-          ) : null}
-        </p>
-      ) : (
-        <p className="transpose-key muted">
-          Сдвиг относительно исходных аккордов
-          {capo ? (
-            <>
-              {' '}
-              <CapoBadge fret={capo} />
-            </>
-          ) : null}
-        </p>
-      )}
     </div>
   )
 }
