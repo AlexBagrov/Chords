@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { getBoardAvailableHeightPx, packLyricColumns } from './packLyricColumns'
+import {
+  getBoardAvailableHeightPx,
+  packLyricColumns,
+  rebalancePackedColumns,
+} from './packLyricColumns'
 
 describe('packLyricColumns', () => {
   it('keeps stanzas in first column while they fit by height', () => {
@@ -60,7 +64,6 @@ describe('packLyricColumns', () => {
   })
 
   it('does not overfill the first column past available height', () => {
-    // Как на скрине: много куплетов, во второй колонке ещё есть место.
     const heights = [120, 120, 120, 120, 120, 120, 80, 80, 80]
     const widths = heights.map(() => 220)
     const pack = packLyricColumns(heights, widths, 400, 400, {
@@ -76,22 +79,71 @@ describe('packLyricColumns', () => {
   })
 })
 
+describe('rebalancePackedColumns', () => {
+  it('moves overflowing tail from column 1 to column 2', () => {
+    // Как на скрине: в 1-й столбец набили слишком много
+    const heights = [100, 100, 100, 100, 80, 80]
+    const widths = heights.map(() => 200)
+    const rebalanced = rebalancePackedColumns(
+      [[0, 1, 2, 3, 4], [5]],
+      heights,
+      320,
+      3,
+      widths,
+      400,
+    )
+    const leftHeight = rebalanced.columns[0]!.reduce(
+      (sum, index) => sum + heights[index]!,
+      0,
+    )
+    expect(leftHeight).toBeLessThanOrEqual(320)
+    expect(rebalanced.columns[0]).toEqual([0, 1, 2])
+    expect(rebalanced.columns[1]![0]).toBe(3)
+  })
+
+  it('opens third column when second also overflows', () => {
+    const heights = [150, 150, 150, 150, 150, 150]
+    const widths = heights.map(() => 200)
+    const rebalanced = rebalancePackedColumns(
+      [[0, 1, 2, 3, 4, 5]],
+      heights,
+      320,
+      3,
+      widths,
+      400,
+    )
+    expect(rebalanced.columns.length).toBe(3)
+    for (const col of rebalanced.columns) {
+      const height = col.reduce((sum, index) => sum + heights[index]!, 0)
+      expect(height).toBeLessThanOrEqual(320)
+    }
+  })
+})
+
 describe('getBoardAvailableHeightPx', () => {
-  it('caps by CSS max-height when it is smaller than viewport room', () => {
+  it('uses clientHeight capped by CSS max-height', () => {
+    let heightStyle = ''
     const board = {
       getBoundingClientRect: () => ({ top: 100 }),
+      style: {
+        get height() {
+          return heightStyle
+        },
+        set height(value: string) {
+          heightStyle = value
+        },
+      },
+      get clientHeight() {
+        // Как браузер: height 10000px упирается в max-height 500
+        return heightStyle === '10000px' ? 500 : 200
+      },
     } as HTMLElement
 
     const originalInnerHeight = window.innerHeight
     Object.defineProperty(window, 'innerHeight', { value: 1000, configurable: true })
 
-    const originalGetComputedStyle = window.getComputedStyle
-    window.getComputedStyle = (() =>
-      ({ maxHeight: '500px' }) as CSSStyleDeclaration) as typeof getComputedStyle
+    expect(getBoardAvailableHeightPx(board)).toBe(Math.floor(500 * 0.94))
 
-    expect(getBoardAvailableHeightPx(board)).toBe(Math.floor(500 * 0.97))
-
-    window.getComputedStyle = originalGetComputedStyle
     Object.defineProperty(window, 'innerHeight', {
       value: originalInnerHeight,
       configurable: true,

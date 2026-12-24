@@ -18,9 +18,9 @@ export type PackLyricColumnsOptions = {
   availableWidthPx?: number
 }
 
-function resolveMaxColumns(
+export function resolveMaxColumns(
   availableWidthPx: number | undefined,
-  requested: number,
+  requested: number = DEFAULT_MAX_COLUMNS,
 ): number {
   if (availableWidthPx == null || !Number.isFinite(availableWidthPx)) {
     return Math.min(requested, DEFAULT_MAX_COLUMNS)
@@ -33,10 +33,37 @@ function resolveMaxColumns(
   return 1
 }
 
+function buildColumnWidths(
+  columns: number[][],
+  stanzaMaxLineWidths: number[],
+  maxLineWidthPx: number,
+): number[] {
+  return columns.map((colIndexes, colIndex) => {
+    const isLast = colIndex === columns.length - 1
+    if (isLast && columns.length > 1) return 0
+
+    let width = MIN_COL_WIDTH_PX
+    for (const stanzaIndex of colIndexes) {
+      const lineWidth = stanzaMaxLineWidths[stanzaIndex] ?? 0
+      width = Math.max(width, Math.min(lineWidth, maxLineWidthPx))
+    }
+    return Math.ceil(width)
+  })
+}
+
+function columnHeight(
+  colIndexes: number[],
+  stanzaHeights: number[],
+): number {
+  return colIndexes.reduce(
+    (sum, stanzaIndex) => sum + Math.max(0, stanzaHeights[stanzaIndex] ?? 0),
+    0,
+  )
+}
+
 /**
  * Раскладывает куплеты в 1–3 колонки по высоте экрана.
- * Перенос только вперёд (порядок чтения). Третья колонка — если есть
- * горизонтальное место и контент не влез в две.
+ * Перенос только вперёд (порядок чтения).
  */
 export function packLyricColumns(
   stanzaHeights: number[],
@@ -55,7 +82,7 @@ export function packLyricColumns(
   let currentCol = 0
 
   for (let index = 0; index < stanzaHeights.length; index += 1) {
-    const height = stanzaHeights[index] ?? 0
+    const height = Math.max(0, stanzaHeights[index] ?? 0)
     const isEmptyCol = columns[currentCol]!.length === 0
     const fitsCurrent =
       isEmptyCol || heights[currentCol]! + height <= availableHeightPx + 0.5
@@ -73,27 +100,69 @@ export function packLyricColumns(
       continue
     }
 
-    // Последняя колонка: кладём всё оставшееся (при переполнении — прокрутка)
     columns[currentCol]!.push(index)
     heights[currentCol]! += height
   }
 
   const usedColumns = columns.filter((col) => col.length > 0)
-  const columnWidthsPx = usedColumns.map((colIndexes, colIndex) => {
-    const isLast = colIndex === usedColumns.length - 1
-    if (isLast && usedColumns.length > 1) return 0
-
-    let width = MIN_COL_WIDTH_PX
-    for (const stanzaIndex of colIndexes) {
-      const lineWidth = stanzaMaxLineWidths[stanzaIndex] ?? 0
-      width = Math.max(width, Math.min(lineWidth, maxLineWidthPx))
-    }
-    return Math.ceil(width)
-  })
-
   return {
     columns: usedColumns,
-    columnWidthsPx,
+    columnWidthsPx: buildColumnWidths(
+      usedColumns,
+      stanzaMaxLineWidths,
+      maxLineWidthPx,
+    ),
+  }
+}
+
+/**
+ * Если колонка выше бюджета — переносим последние куплеты в следующий столбец
+ * (или открываем новый), пока не влезет. Один куплет не рвём.
+ */
+export function rebalancePackedColumns(
+  columns: number[][],
+  stanzaHeights: number[],
+  availableHeightPx: number,
+  maxColumns: number,
+  stanzaMaxLineWidths: number[],
+  maxLineWidthPx: number,
+): LyricColumnPack {
+  const next = columns.map((col) => [...col])
+
+  let col = 0
+  while (col < next.length) {
+    const canOpenMore = next.length < maxColumns
+    const isLast = col === next.length - 1
+    let height = columnHeight(next[col]!, stanzaHeights)
+
+    while (
+      height > availableHeightPx + 0.5 &&
+      next[col]!.length > 1 &&
+      (!isLast || canOpenMore || col < next.length - 1)
+    ) {
+      const stanzaIndex = next[col]!.pop()
+      if (stanzaIndex == null) break
+
+      if (col + 1 >= next.length) {
+        if (next.length >= maxColumns) {
+          next[col]!.push(stanzaIndex)
+          break
+        }
+        next.push([stanzaIndex])
+      } else {
+        next[col + 1]!.unshift(stanzaIndex)
+      }
+
+      height = columnHeight(next[col]!, stanzaHeights)
+    }
+
+    col += 1
+  }
+
+  const used = next.filter((colIndexes) => colIndexes.length > 0)
+  return {
+    columns: used,
+    columnWidthsPx: buildColumnWidths(used, stanzaMaxLineWidths, maxLineWidthPx),
   }
 }
 
@@ -113,23 +182,22 @@ export function maxLineWidthBudgetPx(
 }
 
 /**
- * Реальная высота области текста: минимум из «до низа окна» и CSS max-height.
- * Иначе раскладка думает, что места больше, чем видно — и появляется прокрутка
- * при пустом втором столбце.
+ * Реальная высота области текста.
+ * Хит: временно просим огромную height — clientHeight упрётся в CSS max-height.
  */
 export function getBoardAvailableHeightPx(board: HTMLElement): number {
   const topRoom = window.innerHeight - board.getBoundingClientRect().top - 8
-  const maxHeightRaw = getComputedStyle(board).maxHeight
-  let maxHeightPx = topRoom
-  if (maxHeightRaw && maxHeightRaw !== 'none') {
-    const parsed = parseFloat(maxHeightRaw)
-    if (Number.isFinite(parsed)) {
-      maxHeightPx = parsed
-    }
-  }
+  const prevHeight = board.style.height
+  board.style.height = '10000px'
+  const cappedByCss = board.clientHeight
+  board.style.height = prevHeight
 
-  // Небольшой запас на округления / субпиксели
-  return Math.max(120, Math.floor(Math.min(topRoom, maxHeightPx) * 0.97))
+  const raw = Math.min(
+    topRoom,
+    cappedByCss > 50 ? cappedByCss : topRoom,
+  )
+  // Запас: лучше раньше перенести куплет, чем получить скролл
+  return Math.max(120, Math.floor(raw * 0.94))
 }
 
-export { COLUMN_GAP_PX, MIN_COL_WIDTH_PX }
+export { COLUMN_GAP_PX, MIN_COL_WIDTH_PX, DEFAULT_MAX_COLUMNS }

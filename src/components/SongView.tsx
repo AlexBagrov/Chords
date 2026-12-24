@@ -4,9 +4,12 @@ import { buildChordLyricSegments } from '../lib/chordLyricSegments'
 import type { InlinePart, SongAst, SongBlock } from '../lib/chordproParse'
 import {
   COLUMN_GAP_PX,
+  DEFAULT_MAX_COLUMNS,
   getBoardAvailableHeightPx,
   maxLineWidthBudgetPx,
   packLyricColumns,
+  rebalancePackedColumns,
+  resolveMaxColumns,
   type LyricColumnPack,
 } from '../lib/packLyricColumns'
 import { groupSongStanzas } from '../lib/songStanzas'
@@ -90,10 +93,9 @@ function measureStanzaMetrics(
 
   for (const node of nodes) {
     node.style.maxWidth = `${maxLineWidthPx}px`
-    node.style.width = 'max-content'
+    node.style.width = `${maxLineWidthPx}px`
   }
 
-  // reflow, чтобы offsetTop учёл общие ширины и схлопнутые margin между куплетами
   void root.offsetHeight
 
   const heights: number[] = []
@@ -116,7 +118,7 @@ function measureStanzaMetrics(
       .forEach((line) => {
         lineWidth = Math.max(lineWidth, line.scrollWidth)
       })
-    maxLineWidths.push(lineWidth)
+    maxLineWidths.push(Math.min(lineWidth, maxLineWidthPx))
   }
 
   nodes.forEach((node, index) => {
@@ -127,16 +129,35 @@ function measureStanzaMetrics(
   return { heights, maxLineWidths }
 }
 
+function measureRenderedColumnHeights(board: HTMLElement): number[] {
+  return [...board.querySelectorAll<HTMLElement>(':scope .song-lyrics-col')].map(
+    (column) => {
+      const stanzas = [
+        ...column.querySelectorAll<HTMLElement>(':scope > .song-stanza'),
+      ]
+      if (stanzas.length === 0) return 0
+      const first = stanzas[0]!.getBoundingClientRect()
+      const last = stanzas[stanzas.length - 1]!.getBoundingClientRect()
+      return Math.ceil(last.bottom - first.top)
+    },
+  )
+}
+
 export default function SongView({ song }: SongViewProps) {
   const isDesktop = useMediaQuery('(min-width: 1100px)')
   const stanzas = useMemo(() => groupSongStanzas(song.blocks), [song.blocks])
   const measureRef = useRef<HTMLDivElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const [pack, setPack] = useState<LyricColumnPack | null>(null)
+  const stanzaHeightsRef = useRef<number[]>([])
+  const stanzaWidthsRef = useRef<number[]>([])
+  const packPassRef = useRef(0)
+  const suppressObserverRef = useRef(false)
 
   useLayoutEffect(() => {
     if (!isDesktop) {
       setPack(null)
+      packPassRef.current = 0
       if (boardRef.current) {
         boardRef.current.style.height = ''
       }
@@ -148,31 +169,35 @@ export default function SongView({ song }: SongViewProps) {
     if (!measureRoot || !board) return
 
     const update = () => {
+      if (suppressObserverRef.current) return
+
       board.style.height = ''
       const availableWidthPx = board.clientWidth
       const availableHeightPx = getBoardAvailableHeightPx(board)
-      // Фиксируем высоту доски = бюджет раскладки, чтобы CSS max-height
-      // и pack не расходились (иначе 1-й столбец «переливается» в скролл).
       board.style.height = `${availableHeightPx}px`
 
+      const maxColumns = resolveMaxColumns(availableWidthPx, DEFAULT_MAX_COLUMNS)
       const maxLineWidthPx = maxLineWidthBudgetPx(
         window.innerWidth,
-        3,
+        maxColumns,
         availableWidthPx,
       )
       const { heights, maxLineWidths } = measureStanzaMetrics(
         measureRoot,
         maxLineWidthPx,
       )
-      setPack(
-        packLyricColumns(
-          heights,
-          maxLineWidths,
-          availableHeightPx,
-          maxLineWidthPx,
-          { maxColumns: 3, availableWidthPx },
-        ),
+      stanzaHeightsRef.current = heights
+      stanzaWidthsRef.current = maxLineWidths
+
+      const initial = packLyricColumns(
+        heights,
+        maxLineWidths,
+        availableHeightPx,
+        maxLineWidthPx,
+        { maxColumns, availableWidthPx },
       )
+      packPassRef.current = 0
+      setPack(initial)
     }
 
     update()
@@ -189,6 +214,88 @@ export default function SongView({ song }: SongViewProps) {
       sizeObserver.disconnect()
     }
   }, [isDesktop, stanzas, song])
+
+  // Второй проход: меряем реальные высоты куплетов в колонках и сдвигаем хвост.
+  useLayoutEffect(() => {
+    if (!isDesktop || !pack || !boardRef.current) return
+    if (packPassRef.current >= 4) return
+
+    const board = boardRef.current
+    const availableHeightPx =
+      board.clientHeight || getBoardAvailableHeightPx(board)
+    const columnHeights = measureRenderedColumnHeights(board)
+    const availableWidthPx = board.clientWidth
+    const maxColumns = resolveMaxColumns(availableWidthPx, DEFAULT_MAX_COLUMNS)
+
+    const needsFix = columnHeights.some((height, index) => {
+      if (height <= availableHeightPx + 2) return false
+      const isLast = index === pack.columns.length - 1
+      if (!isLast) return true
+      return pack.columns.length < maxColumns && (pack.columns[index]?.length ?? 0) > 1
+    })
+
+    if (!needsFix) return
+
+    // Берём фактические высоты из DOM — именно они расходятся с оффскрин-замером
+    const liveHeights = [...stanzaHeightsRef.current]
+    const columns = [...board.querySelectorAll<HTMLElement>(':scope .song-lyrics-col')]
+    columns.forEach((column, colIndex) => {
+      const nodes = [
+        ...column.querySelectorAll<HTMLElement>(':scope > .song-stanza'),
+      ]
+      const indexes = pack.columns[colIndex] ?? []
+      nodes.forEach((node, nodeIndex) => {
+        const stanzaIndex = indexes[nodeIndex]
+        if (stanzaIndex == null) return
+        const top = node.getBoundingClientRect().top
+        const next = nodes[nodeIndex + 1]
+        const bottom = next
+          ? next.getBoundingClientRect().top
+          : node.getBoundingClientRect().bottom
+        liveHeights[stanzaIndex] = Math.max(
+          liveHeights[stanzaIndex] ?? 0,
+          Math.ceil(bottom - top),
+        )
+      })
+    })
+    stanzaHeightsRef.current = liveHeights
+
+    const maxLineWidthPx = maxLineWidthBudgetPx(
+      window.innerWidth,
+      maxColumns,
+      availableWidthPx,
+    )
+    const stanzaWidths =
+      stanzaWidthsRef.current.length > 0
+        ? stanzaWidthsRef.current
+        : pack.columns.flat().map(() => maxLineWidthPx)
+
+    const rebalanced = rebalancePackedColumns(
+      pack.columns,
+      liveHeights,
+      availableHeightPx,
+      maxColumns,
+      stanzaWidths,
+      maxLineWidthPx,
+    )
+
+    const same =
+      rebalanced.columns.length === pack.columns.length &&
+      rebalanced.columns.every(
+        (col, index) =>
+          col.length === pack.columns[index]!.length &&
+          col.every((stanzaIndex, j) => stanzaIndex === pack.columns[index]![j]),
+      )
+
+    if (!same) {
+      suppressObserverRef.current = true
+      packPassRef.current += 1
+      setPack(rebalanced)
+      requestAnimationFrame(() => {
+        suppressObserverRef.current = false
+      })
+    }
+  }, [isDesktop, pack, stanzas, song])
 
   if (!isDesktop) {
     return (
