@@ -6,6 +6,53 @@ import type { ChordPosition } from './chordDiagramLookup'
  * Слэш не упрощаем до обычного мажора/минора.
  */
 export const CHORD_DIAGRAM_OVERRIDES: Record<string, ChordPosition[]> = {
+  // —— E: правки поверх chords-db ——
+  // Esus2: в db первой идёт инверсия с басом F#
+  Esus2: [
+    {
+      // 024400
+      frets: [0, 2, 4, 4, 0, 0],
+      fingers: [0, 1, 3, 4, 0, 0],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // 079977 — корень в басу
+      frets: [0, 1, 3, 3, 1, 1],
+      fingers: [0, 1, 3, 4, 1, 1],
+      baseFret: 7,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // Emadd9: в db неверный baseFret, звучит F G# C G
+  Emadd9: [
+    {
+      // 022002
+      frets: [0, 2, 2, 0, 0, 2],
+      fingers: [0, 1, 2, 0, 0, 3],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // 024002
+      frets: [0, 2, 4, 0, 0, 2],
+      fingers: [0, 1, 3, 0, 0, 2],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  // add11 нет в chords-db
+  Eadd11: [
+    {
+      // 002100 — E A E G# B E
+      frets: [0, 0, 2, 1, 0, 0],
+      fingers: [0, 0, 2, 1, 0, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+
   // —— open E7: chords-db ставит 020100 первым; распространённее E+мизинец ——
   E7: [
     {
@@ -106,13 +153,13 @@ export const CHORD_DIAGRAM_OVERRIDES: Record<string, ChordPosition[]> = {
       barres: [],
     },
   ],
-  // x6444x — B с басом D#
+  // x6444x — B с басом D#; окно с 2-го лада, иначе лад 6 вне сетки
   'B/D#': [
     {
-      frets: [-1, 6, 4, 4, 4, -1],
+      frets: [-1, 5, 3, 3, 3, -1],
       fingers: [0, 3, 1, 1, 1, 0],
-      baseFret: 1,
-      barres: [4],
+      baseFret: 2,
+      barres: [3],
     },
   ],
   // x44222 — F#m с басом C#
@@ -474,9 +521,18 @@ export const CHORD_DIAGRAM_OVERRIDES: Record<string, ChordPosition[]> = {
       barres: [1],
     },
   ],
+  // Fm6/C: прежняя форма x3x111 без сексты D
   'Fm6/C': [
     {
-      frets: [-1, 3, -1, 1, 1, 1],
+      // x3313x — C F G# D
+      frets: [-1, 3, 3, 1, 3, -1],
+      fingers: [0, 2, 3, 1, 4, 0],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // x30111 — C D G# C F
+      frets: [-1, 3, 0, 1, 1, 1],
       fingers: [0, 3, 0, 1, 1, 1],
       baseFret: 1,
       barres: [1],
@@ -504,6 +560,362 @@ export const CHORD_DIAGRAM_OVERRIDES: Record<string, ChordPosition[]> = {
       fingers: [3, 2, 0, 0, 1, 4],
       baseFret: 1,
       barres: [],
+    },
+  ],
+
+  // —— E-слэши со сложным качеством (после транспонирования песен) ——
+  'E7/B': [
+    {
+      // x22130
+      frets: [-1, 2, 2, 1, 3, 0],
+      fingers: [0, 2, 3, 1, 4, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'E7/D': [
+    {
+      // xx0100 — D G# B E
+      frets: [-1, -1, 0, 1, 0, 0],
+      fingers: [0, 0, 0, 1, 0, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'E11/D': [
+    {
+      // xx0202 — D A B F#
+      frets: [-1, -1, 0, 2, 0, 2],
+      fingers: [0, 0, 0, 1, 0, 2],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'E6/Ab': [
+    {
+      // 422120 — G# B E G# C# E
+      frets: [4, 2, 2, 1, 2, 0],
+      fingers: [4, 2, 3, 1, 2, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'Em6/B': [
+    {
+      // x22020
+      frets: [-1, 2, 2, 0, 2, 0],
+      fingers: [0, 1, 2, 0, 3, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'Em6/C#': [
+    {
+      // x42000 — C# в басу закрывает сексту Em6
+      frets: [-1, 4, 2, 0, 0, 0],
+      fingers: [0, 3, 1, 0, 0, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'Em7/D': [
+    {
+      // xx0000
+      frets: [-1, -1, 0, 0, 0, 0],
+      fingers: [0, 0, 0, 0, 0, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+  'Emaj7/G#': [
+    {
+      // 4x1100
+      frets: [4, -1, 1, 1, 0, 0],
+      fingers: [3, 0, 1, 2, 0, 0],
+      baseFret: 1,
+      barres: [],
+    },
+  ],
+
+  // —— D: правки поверх chords-db ——
+  // Dmaj9: вторая форма базы x5464x звучит D F# C# D#, без ноны E
+  Dmaj9: [
+    {
+      // x54222, base 2 — D E A C# F#
+      frets: [-1, 4, 1, 1, 1, 1],
+      fingers: [0, 4, 1, 1, 1, 1],
+      baseFret: 2,
+      barres: [1],
+      capo: true,
+    },
+    {
+      // base 10 — D C# F# A E
+      frets: [1, -1, 2, 2, 1, 3],
+      fingers: [1, 0, 2, 3, 1, 4],
+      baseFret: 10,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // D9: первые две формы базы — инверсии с басом A и E
+  D9: [
+    {
+      // x54555 — D F# C E A
+      frets: [-1, 2, 1, 2, 2, 2],
+      fingers: [0, 2, 1, 3, 4, 4],
+      baseFret: 4,
+      barres: [],
+    },
+    {
+      // base 10 — D A C F# A E
+      frets: [1, 3, 1, 2, 1, 3],
+      fingers: [1, 3, 1, 2, 1, 4],
+      baseFret: 10,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // D9#11: первая форма базы xx0112 без ноны E
+  'D9#11': [
+    {
+      // x54554, base 4 — D F# C E G#
+      frets: [-1, 2, 1, 2, 2, 1],
+      fingers: [0, 2, 1, 3, 4, 1],
+      baseFret: 4,
+      barres: [1],
+      capo: true,
+    },
+    {
+      // base 9 — D F# C E G# D
+      frets: [2, 1, 2, 1, 1, 2],
+      fingers: [2, 1, 3, 1, 1, 4],
+      baseFret: 9,
+      barres: [1],
+      capo: true,
+    },
+  ],
+
+  // —— G: правки поверх chords-db ——
+  // Gadd9: вторая форма базы xx3214 звучит F A C G#
+  Gadd9: [
+    {
+      // 300203 — G A D A B G
+      frets: [3, 0, 0, 2, 0, 3],
+      fingers: [2, 0, 0, 1, 0, 3],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // base 7 — G B D A B
+      frets: [-1, 4, 3, 1, 4, 1],
+      fingers: [0, 3, 2, 1, 4, 1],
+      baseFret: 7,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // Gmaj9: третья форма базы xx4435 без корня G; показываем две верные
+  Gmaj9: [
+    {
+      // 300002 — G A D G B F#
+      frets: [3, 0, 0, 0, 0, 2],
+      fingers: [2, 0, 0, 0, 0, 1],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // 324232 — G B F# A D F#
+      frets: [3, 2, 4, 2, 3, 2],
+      fingers: [2, 1, 4, 1, 3, 1],
+      baseFret: 1,
+      barres: [2],
+      capo: true,
+    },
+  ],
+  // G9#11: вторая форма базы xx5667 без ноны A
+  'G9#11': [
+    {
+      // 323223 — G B F A C# G
+      frets: [3, 2, 3, 2, 2, 3],
+      fingers: [2, 1, 3, 1, 1, 4],
+      baseFret: 1,
+      barres: [2],
+      capo: true,
+    },
+    {
+      // base 9 — G B F A C#
+      frets: [-1, 2, 1, 2, 2, 1],
+      fingers: [0, 2, 1, 3, 4, 1],
+      baseFret: 9,
+      barres: [1],
+      capo: true,
+    },
+  ],
+
+  // —— F: правки поверх chords-db ——
+  // Fmaj9: вторая форма базы xx2213 без корня F
+  Fmaj9: [
+    {
+      // 102010 — F A E G C E
+      frets: [1, 0, 2, 0, 1, 0],
+      fingers: [1, 0, 3, 0, 2, 0],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // base 7 — F A E G
+      frets: [-1, 2, 1, 3, 2, -1],
+      fingers: [0, 2, 1, 4, 3, 0],
+      baseFret: 7,
+      barres: [],
+    },
+  ],
+  // F13: вторая форма базы 111233 с лишней A#
+  F13: [
+    {
+      // 131231 — F C D# A D F
+      frets: [1, 3, 1, 2, 3, 1],
+      fingers: [1, 3, 1, 2, 4, 1],
+      baseFret: 1,
+      barres: [1],
+      capo: true,
+    },
+    {
+      // base 7 — F A D# A D; barres [] чтобы не рисовать баррэ поверх точек
+      frets: [-1, 2, 1, 2, 4, 4],
+      fingers: [0, 2, 1, 3, 4, 4],
+      baseFret: 7,
+      barres: [],
+    },
+  ],
+  // F9#11: вторая форма базы xx3445 без ноны G
+  'F9#11': [
+    {
+      // 101001 — F A D# G B F
+      frets: [1, 0, 1, 0, 0, 1],
+      fingers: [1, 0, 2, 0, 0, 3],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // base 7 — F A D# G B
+      frets: [-1, 2, 1, 2, 2, 1],
+      fingers: [0, 2, 1, 3, 4, 1],
+      baseFret: 7,
+      barres: [1],
+      capo: true,
+    },
+  ],
+
+  // —— C: правки поверх chords-db ——
+  // C13: вторая форма базы 333355 с лишней F; barres [] чтобы не рисовать баррэ поверх точек
+  C13: [
+    {
+      // base 2 — C E A# E A
+      frets: [-1, 2, 1, 2, 4, 4],
+      fingers: [0, 2, 1, 3, 4, 4],
+      baseFret: 2,
+      barres: [],
+    },
+    {
+      // base 6 — C E A D G A#
+      frets: [3, 2, 2, 2, 3, 1],
+      fingers: [3, 2, 2, 2, 4, 1],
+      baseFret: 6,
+      barres: [],
+    },
+  ],
+  // C9: первая форма базы 032030 без септимы A#
+  C9: [
+    {
+      // 332333 — G C E A# D G
+      frets: [3, 3, 2, 3, 3, 3],
+      fingers: [1, 1, 2, 1, 1, 1],
+      baseFret: 1,
+      barres: [3],
+    },
+    {
+      // base 7 — C E A# D G C
+      frets: [2, 1, 2, 1, 2, 2],
+      fingers: [2, 1, 3, 1, 4, 4],
+      baseFret: 7,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // C9#11: вторая форма базы x34353 без ноны D
+  'C9#11': [
+    {
+      // x32332 — C E A# D F#
+      frets: [-1, 3, 2, 3, 3, 2],
+      fingers: [0, 2, 1, 3, 4, 1],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // base 7 — C E A# D F# C
+      frets: [2, 1, 2, 1, 1, 2],
+      fingers: [2, 1, 3, 1, 1, 4],
+      baseFret: 7,
+      barres: [1],
+      capo: true,
+    },
+  ],
+
+  // —— B: правки поверх chords-db ——
+  // B13: вторая форма базы 222244 с лишней E; barres [] чтобы не рисовать баррэ поверх точек
+  B13: [
+    {
+      // x21244 — B D# A B G#
+      frets: [-1, 2, 1, 2, 4, 4],
+      fingers: [0, 2, 1, 3, 4, 4],
+      baseFret: 1,
+      barres: [],
+    },
+    {
+      // base 4 — B C# G# B D# A
+      frets: [4, 1, 3, 1, 1, 2],
+      fingers: [4, 1, 3, 1, 1, 2],
+      baseFret: 4,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // Bmaj9: вторая форма базы xx4646 без корня B
+  Bmaj9: [
+    {
+      // 22132x — F# B D# A# C#
+      frets: [2, 2, 1, 3, 2, -1],
+      fingers: [2, 2, 1, 4, 3, 0],
+      baseFret: 1,
+      barres: [2],
+    },
+    {
+      // base 6 — B D# A# C# F#
+      frets: [2, 1, 3, 1, 2, -1],
+      fingers: [2, 1, 4, 1, 3, 0],
+      baseFret: 6,
+      barres: [1],
+      capo: true,
+    },
+  ],
+  // B9#11: вторая форма базы x23242 без ноны C#
+  'B9#11': [
+    {
+      // x21221 — B D# A C# F
+      frets: [-1, 2, 1, 2, 2, 1],
+      fingers: [0, 2, 1, 3, 4, 1],
+      baseFret: 1,
+      barres: [1],
+      capo: true,
+    },
+    {
+      // base 6 — B D# A C# F B
+      frets: [2, 1, 2, 1, 1, 2],
+      fingers: [2, 1, 3, 1, 1, 4],
+      baseFret: 6,
+      barres: [1],
+      capo: true,
     },
   ],
 }

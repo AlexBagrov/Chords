@@ -42,13 +42,16 @@ const NOTE_NAMES_FLAT = [
 
 const NOTE_TO_INDEX: Record<string, number> = {
   C: 0,
+  'B#': 0,
   'C#': 1,
   Db: 1,
   D: 2,
   'D#': 3,
   Eb: 3,
   E: 4,
+  Fb: 4,
   F: 5,
+  'E#': 5,
   'F#': 6,
   Gb: 6,
   G: 7,
@@ -58,6 +61,7 @@ const NOTE_TO_INDEX: Record<string, number> = {
   'A#': 10,
   Bb: 10,
   B: 11,
+  Cb: 11,
 }
 
 const CHORD_RE =

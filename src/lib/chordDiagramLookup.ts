@@ -1,6 +1,7 @@
 import guitarDb from '@tombatossals/chords-db/lib/guitar.json'
 import { formatChord, type Chord } from './chords'
 import { lookupChordDiagramOverride } from './chordDiagramOverrides'
+import { generateChordDiagramPositions } from './chordVoicing'
 
 /** Сколько вариаций аппликатуры показываем (стрелками). */
 export const MAX_CHORD_VARIATIONS = 2
@@ -89,6 +90,9 @@ const QUALITY_TO_SUFFIX: Record<string, string> = {
   mb5: 'm7b5',
   mmaj7: 'mmaj7',
   '7': '7',
+  '7b9': '7b9',
+  '9#11': '9#11',
+  maj9: 'maj9',
   sus2: 'sus2',
   sus4: 'sus4',
   // после normalizeQuality('sus') → sus4; оставляем на случай ручного Chord
@@ -178,23 +182,31 @@ export function lookupChordDiagram(chord: Chord): ChordDiagramMatch | null {
 
   const dbKey = KEY_TO_DB[pitch]
   const suffix = chordToDbSuffix(chord)
-  if (!dbKey || !suffix) {
-    return null
+  if (dbKey && suffix) {
+    const entry = db.chords[dbKey]?.find((item) => item.suffix === suffix)
+    if (entry?.positions.length) {
+      const positions = entry.positions
+        .slice(0, MAX_CHORD_VARIATIONS)
+        .map(normalizePosition)
+
+      return {
+        label,
+        lookupKey: pitch,
+        suffix,
+        positions,
+      }
+    }
   }
 
-  const entry = db.chords[dbKey]?.find((item) => item.suffix === suffix)
-  if (!entry?.positions.length) {
+  const generated = generateChordDiagramPositions(chord)
+  if (!generated?.length) {
     return null
   }
-
-  const positions = entry.positions
-    .slice(0, MAX_CHORD_VARIATIONS)
-    .map(normalizePosition)
 
   return {
     label,
     lookupKey: pitch,
-    suffix,
-    positions,
+    suffix: 'generated',
+    positions: generated.slice(0, MAX_CHORD_VARIATIONS).map(normalizePosition),
   }
 }

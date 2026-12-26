@@ -60,6 +60,12 @@ describe('transposeChord', () => {
     expect(formatChord(transposeChord(parseChord('Bb'), 1))).toBe('B')
     expect(formatChord(transposeChord(parseChord('Db'), 2))).toBe('Eb')
   })
+
+  it('transposes enharmonic roots such as Fb', () => {
+    const next = transposeChord(parseChord('Fb5/G'), 1)
+    expect(next.raw).toBeUndefined()
+    expect(formatChord(next)).toBe('F5/Ab')
+  })
 })
 
 describe('transposeKeyLabel', () => {
